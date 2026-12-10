@@ -111,7 +111,46 @@ var EMO={tech:"📱",cloth:"👕",beauty:"🧴"};
 var items=[],loaded=false,loadErr=false,cat="all",view="home",cur=null,newImgs=[],editId=null,gi=0,authed=false,taps=0,tapT=null;
 var app=document.getElementById("app");
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function wa(p){return "https://wa.me/"+PHONE+"?text="+encodeURIComponent("سڵاو، دەمەوێت ئەم کالایە بکڕم: "+p.name)}
+
+function productUrl(p){
+  var u=new URL(location.href);
+  u.searchParams.set("product",p.id);
+  return u.href;
+}
+
+async function shareProduct(p){
+  var url=productUrl(p);
+  var text="سڵاو، دەمەوێت ئەم کالایە بکڕم:\n\n"+
+    "ناوی کاڵا: "+p.name+"\n"+
+    "نرخ: "+p.price+" "+(p.ccy==="IQD"?"دینار":"دۆلار")+"\n"+
+    "لینکی کاڵا: "+url;
+
+  try{
+    if(p.imgs&&p.imgs[0]&&navigator.share&&navigator.canShare){
+      var blob=await (await fetch(p.imgs[0])).blob();
+      var file=new File([blob],"astera-product.jpg",{
+        type:blob.type||"image/jpeg"
+      });
+
+      if(navigator.canShare({files:[file]})){
+        await navigator.share({
+          files:[file],
+          title:p.name,
+          text:text
+        });
+        return;
+      }
+    }
+  }catch(e){
+    if(e.name==="AbortError")return;
+  }
+
+  window.open(
+    "https://wa.me/"+PHONE+"?text="+encodeURIComponent(text),
+    "_blank"
+  );
+}
+
 function money(p){return p.ccy==="IQD"?'<span dir="rtl">'+esc(Number(p.price).toLocaleString("en-US"))+' دینار</span>':"$ "+esc(p.price)}
 function badge(p){return p.cond==="used"?'<span class="badge">دەستی دوو</span>':""}
 function pic(p){return p.imgs&&p.imgs[0]?'<img src="'+p.imgs[0]+'" alt="">':EMO[p.cat]||"📦"}
